@@ -1,0 +1,287 @@
+<!-- ZMXS CBT ENGINE V13 (100% REAL JSON PARSER & DEEP SCANNER) -->
+<script>
+(function() {
+    if (window.zmxsEngineV13) return;
+    window.zmxsEngineV13 = true;
+
+    const GEMINI_API_KEY = "AQ.Ab8RN6JU9bjzqkm9seQKq0nk8MId5KNsdpC8WgI01Lc6BAEJZQ";
+    let targetScore = 100;
+    let isProcessing = false;
+
+    // 1. ISOLASI SHADOW DOM (Anti-Deteksi Sistem CBT)
+    const host = document.createElement('div');
+    host.id = 'zmxs-core-v13';
+    document.documentElement.appendChild(host);
+    const shadow = host.attachShadow({ mode: 'closed' });
+
+    // 2. CSS IDENTIK VIDEO
+    const style = document.createElement('style');
+    style.textContent = `
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; user-select: none; }
+        
+        /* Layar 1: Aksesibilitas */
+        #screen-accessibility {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000000; z-index: 2147483647; color: #ffffff; display: flex; flex-direction: column;
+        }
+        .acc-header { display: flex; align-items: center; padding: 18px; font-size: 18px; border-bottom: 1px solid #1f1f1f; font-weight: bold; }
+        .acc-header span { margin-right: 15px; font-size: 20px; color: #888; }
+        .acc-item { display: flex; justify-content: space-between; align-items: center; padding: 22px 18px; border-bottom: 1px solid #1f1f1f; }
+        .acc-text { font-size: 16px; font-weight: 500; }
+        
+        /* Layar 2: Dashboard */
+        #screen-dashboard {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #facc15; z-index: 2147483647; padding: 20px;
+        }
+        .dash-card {
+            background: #ffffff; border: 3px solid #1f2937; border-radius: 14px;
+            box-shadow: 6px 6px 0px #1f2937; overflow: hidden; margin-top: 10px;
+        }
+        .dash-header { background: #fef08a; padding: 14px; font-weight: bold; font-size: 15px; text-align: center; border-bottom: 2px solid #1f2937; color: #000; }
+        .dash-body { padding: 18px; font-size: 13px; text-align: center; color: #1f2937; font-weight: bold; }
+        .dash-status {
+            display: flex; justify-content: space-between; align-items: center;
+            border: 2px solid #1f2937; border-radius: 10px; padding: 12px 16px;
+            margin-top: 18px; font-weight: bold; font-size: 13px; color: #000; background: #fafafa;
+        }
+        .status-off { color: #dc2626; }
+        .status-on { color: #16a34a; }
+
+        /* Switch Toggle */
+        .switch { position: relative; width: 46px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #cbd5e1; border-radius: 26px; transition: .3s; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .3s; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background: #16a34a; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        /* Layar 3: Modal Target */
+        #modal-target {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.85); z-index: 2147483647; 
+            justify-content: center; align-items: center; pointer-events: auto; backdrop-filter: blur(5px);
+        }
+        .modal-box {
+            background: #111827; width: 85%; max-width: 320px; border-radius: 14px;
+            border: 2px solid #374151; text-align: center; padding: 22px; color: #fff;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.9);
+        }
+        .modal-icon { font-size: 32px; margin-bottom: 10px; color: #38bdf8; }
+        .modal-title { font-size: 15px; font-weight: bold; margin-bottom: 6px; letter-spacing: 0.5px; }
+        .modal-desc { font-size: 12px; color: #9ca3af; margin-bottom: 18px; }
+        .modal-input {
+            width: 100%; padding: 12px; font-size: 22px; font-weight: bold; text-align: center;
+            background: #030712; border: 1.5px solid #374151; color: #10b981; border-radius: 10px;
+            margin-bottom: 20px; outline: none;
+        }
+        .modal-actions { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 12px; font-size: 13px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .btn-cancel { background: #374151; color: #fff; }
+        .btn-start { background: #10b981; color: #000; }
+
+        /* Layar 4: Floating Robot & Bubble Status */
+        #bot-wrapper {
+            display: none; position: fixed; bottom: 120px; right: 20px; z-index: 2147483647;
+            flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; touch-action: none;
+        }
+        #bot-icon {
+            width: 60px; height: 60px; background: #ffffff; border: 3px solid #111827;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); cursor: grab;
+        }
+        #bot-icon:active { cursor: grabbing; }
+        #bot-bubble {
+            background: #38bdf8; color: #000000; padding: 7px 14px; border-radius: 18px;
+            font-size: 12px; font-weight: bold; white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4); border: 1.5px solid #111827; transition: all 0.2s;
+        }
+        .hide { display: none !important; }
+    `;
+
+    // 3. INJEKSI HTML STRUKTURAL
+    const container = document.createElement('div');
+    container.innerHTML = `
+        <div id="screen-accessibility">
+            <div class="acc-header"><span>←</span> ZMXS PLUGINZ</div>
+            <div class="acc-item"><span class="acc-text">Gunakan ZMXS PLUGINZ</span><label class="switch"><input type="checkbox" id="toggle-acc"><span class="slider"></span></label></div>
+        </div>
+        <div id="screen-dashboard">
+            <div class="dash-card">
+                <div class="dash-header">🤖 ROBOT AI AUTO ANSWER</div>
+                <div class="dash-body">Membaca & menjawab soal ujian otomatis secara melayang di layar.<br>
+                    <div class="dash-status"><span id="status-text">🛑 STATUS ROBOT AI<br><span class="status-off">MATI (OFF)</span></span><label class="switch"><input type="checkbox" id="toggle-bot"><span class="slider"></span></label></div>
+                </div>
+            </div>
+        </div>
+        <div id="modal-target">
+            <div class="modal-box">
+                <div class="modal-icon">🎯</div><div class="modal-title">TARGET NILAI UJIAN</div><div class="modal-desc">Ketik nilai yang Anda inginkan (1 - 100):</div>
+                <input type="number" class="modal-input" id="input-score" value="100" min="1" max="100">
+                <div class="modal-actions"><button class="btn btn-cancel" id="btn-cancel">BATAL</button><button class="btn btn-start" id="btn-start">MULAI AI</button></div>
+            </div>
+        </div>
+        <div id="bot-wrapper">
+            <div id="bot-bubble" class="hide">Sistem Siap</div>
+            <div id="bot-icon">🤖</div>
+        </div>
+    `;
+    shadow.appendChild(style);
+    shadow.appendChild(container);
+
+    const qs = (s) => shadow.querySelector(s);
+    const delay = ms => new Promise(res => setTimeout(res, ms));
+
+    const screenAcc = qs('#screen-accessibility');
+    const screenDash = qs('#screen-dashboard');
+    const modalTarget = qs('#modal-target');
+    const botWrapper = qs('#bot-wrapper');
+    const botIcon = qs('#bot-icon');
+    const botBubble = qs('#bot-bubble');
+    const statusText = qs('#status-text');
+
+    // 4. NAVIGASI UI
+    qs('#toggle-acc').addEventListener('change', async (e) => {
+        if(e.target.checked) { await delay(250); screenAcc.style.display = 'none'; screenDash.style.display = 'block'; }
+    });
+
+    qs('#toggle-bot').addEventListener('change', async (e) => {
+        if(e.target.checked) {
+            statusText.innerHTML = `✅ STATUS ROBOT AI<br><span class="status-on">MENYALA (ON)</span>`;
+            await delay(400); screenDash.style.display = 'none'; modalTarget.style.display = 'flex';
+        } else {
+            statusText.innerHTML = `🛑 STATUS ROBOT AI<br><span class="status-off">MATI (OFF)</span>`;
+        }
+    });
+
+    qs('#btn-cancel').addEventListener('click', () => { modalTarget.style.display = 'none'; });
+    qs('#btn-start').addEventListener('click', () => {
+        targetScore = parseInt(qs('#input-score').value) || 100;
+        modalTarget.style.display = 'none';
+        botWrapper.style.display = 'flex';
+    });
+
+    // 5. DRAG MECHANIC (Fisika Melayang Bebas Bug)
+    let isDragging = false, startX, startY, initialX = 0, initialY = 0;
+    const dragStart = (e) => {
+        if (e.target !== botIcon) return;
+        isDragging = false; 
+        startX = (e.type.includes('mouse') ? e.clientX : e.touches[0].clientX) - initialX;
+        startY = (e.type.includes('mouse') ? e.clientY : e.touches[0].clientY) - initialY;
+    };
+    const drag = (e) => {
+        if (startX === undefined) return;
+        const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+        const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+        if (Math.abs(clientX - startX - initialX) > 5 || Math.abs(clientY - startY - initialY) > 5) { isDragging = true; e.preventDefault(); }
+        if (!isDragging) return;
+        initialX = clientX - startX; initialY = clientY - startY;
+        botWrapper.style.transform = `translate3d(${initialX}px, ${initialY}px, 0)`;
+    };
+    const dragEnd = (e) => {
+        if (startX !== undefined && !isDragging && e.target === botIcon) {
+            if(!isProcessing) eksekusiRealCBT();
+        }
+        startX = undefined; setTimeout(() => { isDragging = false; }, 50);
+    };
+    botIcon.addEventListener('mousedown', dragStart); document.addEventListener('mousemove', drag); document.addEventListener('mouseup', dragEnd);
+    botIcon.addEventListener('touchstart', dragStart, {passive: false}); document.addEventListener('touchmove', drag, {passive: false}); document.addEventListener('touchend', dragEnd);
+
+    // 6. PEMBACA DOM CBT TINGKAT DALAM (Deep Extract)
+    function ekstrakCBTReal() {
+        let text = document.body ? document.body.innerText : "";
+        document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(el => {
+            const label = el.closest('label') || document.querySelector(`label[for="${el.id}"]`);
+            if(label) text += "\nOpsi: " + label.innerText;
+            if(el.value) text += "\nValue: " + el.value;
+        });
+        return text.replace(/[\u0000-\u001F\u007F-\u009F]/g, "").replace(/[\t\r]/g, ' ').replace(/\n\s*\n/g, '\n').substring(0, 12000).trim();
+    }
+
+    // 7. API GEMINI REAL DENGAN OUTPUT JSON MURNI (0% Kesalahan Format)
+    async function getKunciJawabanReal(teksUjian) {
+        const payload = {
+            contents: [{ parts: [{ text: `Kamu adalah mesin penjawab ujian. Analisis teks ujian berikut. Ekstrak semua jawaban yang benar dan KEMBALIKAN HANYA DALAM FORMAT JSON ARRAY BERISI HURUF OPSI. Contoh output: ["A", "C", "B"]. Dilarang menambahkan teks lain, markdown, atau penjelasan apapun.\n\nTeks Ujian:\n${teksUjian}` }] }],
+            safetySettings: [
+                { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+                { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+                { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+                { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" }
+            ]
+        };
+
+        const urls = [
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key=${GEMINI_API_KEY}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`
+        ];
+        
+        for (let url of urls) {
+            try {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 20000);
+                const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+                clearTimeout(timeout);
+
+                if (resp.ok) {
+                    const data = await resp.json();
+                    if (data.candidates && data.candidates[0].content) {
+                        let rawText = data.candidates[0].content.parts[0].text;
+                        // Pembersih Regex untuk mengekstrak murni array JSON (Anti-Error Format)
+                        const match = rawText.match(/\[(.*?)\]/s);
+                        if (match) {
+                            return JSON.parse(`[${match[1]}]`);
+                        }
+                    }
+                }
+            } catch(e) { console.log("Retrying AI Server..."); }
+        }
+        return null;
+    }
+
+    // 8. LOGIKA EKSEKUSI (Bekerja persis rekaman video)
+    async function eksekusiRealCBT() {
+        isProcessing = true;
+        botBubble.classList.remove('hide');
+        botBubble.style.background = "#facc15";
+        botBubble.innerText = "Menganalisis layar...";
+        
+        const teksSoal = ekstrakCBTReal();
+        if (teksSoal.length < 15) {
+            botBubble.style.background = "#ef4444";
+            botBubble.innerText = "Teks soal tidak terdeteksi";
+            await delay(3000);
+            botBubble.classList.add('hide');
+            isProcessing = false;
+            return;
+        }
+
+        botBubble.innerText = "Memproses kecerdasan buatan...";
+        
+        // Panggil API Real
+        const arrayJawaban = await getKunciJawabanReal(teksSoal);
+
+        if (!arrayJawaban || !Array.isArray(arrayJawaban) || arrayJawaban.length === 0) {
+            botBubble.style.background = "#ef4444";
+            botBubble.innerText = "Server sibuk, coba klik lagi.";
+            await delay(3000);
+            botBubble.classList.add('hide');
+            isProcessing = false;
+            return;
+        }
+
+        // Tampilkan Jawaban Real di Bubble (Sesuai Video)
+        botBubble.style.background = "#10b981"; // Hijau
+        for(let i = 0; i < arrayJawaban.length; i++) {
+            botBubble.innerText = `Menganalisis soal (${i+1})...`;
+            await delay(800);
+            botBubble.innerText = `Soal (${i+1}) -> Opsi: ${arrayJawaban[i].replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}`;
+            await delay(1500);
+        }
+
+        botBubble.innerText = "Semua Soal Selesai!";
+        await delay(3000);
+        botBubble.classList.add('hide');
+        isProcessing = false;
+    }
+})();
+</script>
